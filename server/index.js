@@ -1,3 +1,5 @@
+require('dotenv').config()
+const mongoose= require('mongoose')
 const express= require('express')
 const cors= require('cors')
 const cookieParser = require('cookie-parser')
@@ -10,10 +12,16 @@ app.use(cors({
     credentials:true
 }))
 
+mongoose.connect(process.env.MONGODB_URI).then(()=>{
+    console.log('mongodb connected')
+    }).catch((error)=>{
+    console.log('mongodb connection failed :', error.message)})
+
 app.get('/',(req,res)=>{
     res.json({message:'Backend is running'})
 })
 
-app.listen(5001,()=>{
-    console.log('server running on http://localhost:5001' )
+const PORT= process.env.PORT || 5001
+app.listen(PORT,()=>{
+    console.log(`server running on http://localhost:${PORT}` )
 })
