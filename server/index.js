@@ -3,6 +3,7 @@ const mongoose= require('mongoose')
 const express= require('express')
 const cors= require('cors')
 const cookieParser = require('cookie-parser')
+const authRoutes= require('./routes/auth')
 
 const app= express()
 app.use(express.json())
@@ -16,6 +17,8 @@ mongoose.connect(process.env.MONGODB_URI).then(()=>{
     console.log('mongodb connected')
     }).catch((error)=>{
     console.log('mongodb connection failed :', error.message)})
+
+app.use('/auth', authRoutes)
 
 app.get('/',(req,res)=>{
     res.json({message:'Backend is running'})
