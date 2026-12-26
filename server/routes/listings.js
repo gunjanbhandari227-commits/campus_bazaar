@@ -23,7 +23,21 @@ router.post('/', requireAuth , async(req,res) => {
 
 router.get('/', async (req, res) => {
   try {
-    const listings = await Listing.find()
+    const filter = {}
+
+    if (req.query.category) {
+      filter.category = req.query.category
+    }
+
+    if (req.query.search) {
+      filter.title = { $regex: req.query.search, $options: 'i' }
+    }
+
+    if (req.query.maxPrice) {
+      filter.price = { $lte: Number(req.query.maxPrice) }
+    }
+
+    const listings = await Listing.find(filter)
       .populate('seller', 'name')
       .sort({ createdAt: -1 })
 
@@ -32,5 +46,46 @@ router.get('/', async (req, res) => {
     console.error('Get listings error:', err.message)
     res.status(500).json({ message: 'Could not get listings' })
   }
+})
+
+router.delete('/:id',requireAuth, async(req,res)=>{
+    try{
+        const listing= await Listing.findById(req.params.id)
+        if(!listing){
+            return res.status(404).json({message: 'Listing not found'})
+        }
+        if(listing.seller.toString()!== req.user._id.toString()){
+            return res.status(403).json({message: 'You can delete only your own listing'})
+        }
+        await listing.deleteOne()
+        res.json({message: 'Listing deleted'})
+    }catch(err){
+        console.error("Delete listing error:", err.message)
+        res.status(500).json({message: 'Could not delete listing'})
+    }
+})
+
+router.patch('/:id/status', requireAuth, async(req,res)=>{
+    try{
+        const {status}= req.body
+        if(!['available','reserved', 'sold'].includes(status)){
+            return res.status(400).json({message: 'Invalid status'})
+        }
+        const listing= await Listing.findById(req.params.id)
+        if(!listing){
+            return res.status(404).json({message: 'Listing not found'})
+
+        }if(listing.seller.toString()!== req.user._id.toString()){
+            return res.status(403).json({message: "You can change only your own listing"})
+        }
+        listing.status= status
+        await listing.save()
+        res.json({listing})
+
+    }catch(err){
+        console.error('Update status error: ', er.message)
+        res.status(500).json({message: 'Could not update status'})
+
+    }
 })
 module.exports = router

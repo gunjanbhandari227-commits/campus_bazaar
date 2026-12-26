@@ -17,6 +17,10 @@ function App() {
   const [condition, setCondition] = useState('')
   const [ageInYears, setAgeInYears] = useState('')
 
+  const [search, setSearch]= useState('')
+  const [filterCategory , setFilterCategory]= useState('')
+  const [maxPrice, setMaxPrice]= useState('')
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -55,7 +59,11 @@ function App() {
 
   const loadListings = async () => {
     try {
-      const response = await fetch('http://localhost:5001/listings')
+      const params= new URLSearchParams()
+      if(search) params.append('search', search)
+      if(filterCategory) params.append('category', filterCategory)
+      if(maxPrice) params.append('maxPrice', maxPrice)
+      const response = await fetch(`http://localhost:5001/listings?${params.toString()}`)
       const data = await response.json()
       setListings(data.listings)
     } catch (err) {
@@ -133,6 +141,47 @@ function App() {
     }
   }
 
+  const handleDeleteListing = async (id)=>{
+    try{
+      const response = await fetch(`http://localhost:5001/listings/${id}`,{
+        method: 'DELETE',
+        credentials: 'include',
+      })
+
+      const data= await response.json()
+
+      if(!response.ok){
+        alert(data.message)
+        return
+      }
+      loadListings()
+    }catch(err){
+      alert('Could not delete listing')
+    }
+  }
+
+  const handleStatusChange = async (id,status)=>{
+    try{
+      const response = await fetch(
+        `http://localhost:5001/listings/${id}/status`,
+        {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json'},
+          credentials: 'include',
+          body: JSON.stringify({status}),
+        }
+      )
+      const data = await response.json()
+      if(!response.ok){
+        alert(data.message)
+        return
+      }
+      loadListings()
+    }catch(err){
+      alert('Could not update status')
+    }
+  }
+
   if (user) {
     return (
       <div>
@@ -163,12 +212,20 @@ function App() {
             value={price}
             onChange={(e) => setPrice(e.target.value)}
           />
-          <input
-            type="text"
-            placeholder="Category"
+          <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-          />
+          >
+            <option value="">Select category</option>
+            <option value="Books">Books</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Cycles">Cycles</option>
+            <option value="Hostel Items">Hostel Items</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Sports">Sports</option>
+            <option value="Notes">Notes</option>
+            <option value="Other">Other</option>
+          </select>
           <input
             type="text"
             placeholder="Condition"
@@ -184,6 +241,38 @@ function App() {
           <button type="submit">Create listing</button>
         </form>
 
+        <h2>Search listings</h2>
+        <input
+        type= "text"
+        placeholder="Search by title"
+        value={search}
+        onChange={(e)=> setSearch(e.target.value)}
+        />
+
+        <select
+        value={filterCategory}
+        onChange={(e)=> setFilterCategory(e.target.value)}
+        >
+        <option value="">All categories</option>
+        <option value="Books">Books</option>
+        <option value="Electronics">Electronics</option>
+        <option value="Cycles">Cycles</option>
+        <option value="Hostel Items">Hostel Items</option>
+        <option value="Furniture">Furniture</option>
+        <option value="Sports">Sports</option>
+        <option value="Notes">Notes</option>
+        <option value="Other">Other</option>
+        </select>
+
+        <input
+        type="number"
+        placeholder="Max price"
+        value={maxPrice}
+        onChange={(e)=> setMaxPrice(e.target.value)}
+        />
+
+        <button onClick={loadListings}>Search</button>
+
         <h2>Listings</h2>
         {listings.map((listing) => (
           <div key={listing._id} className="listing-card">
@@ -194,6 +283,22 @@ function App() {
             <p>Condition: {listing.condition}</p>
             <p>Seller: {listing.seller.name}</p>
             <p>Status: {listing.status}</p>
+            {listing.seller._id === user.id && (
+              <div> 
+              <button onClick={()=> handleStatusChange(listing._id,'available')}>
+                Available
+              </button>
+              <button onClick={()=> handleStatusChange(listing._id, 'reserved')}>
+                Reserved
+              </button>
+              <button onClick={()=> handleStatusChange(listing._id,'sold')}>
+                Sold
+              </button>
+              <button onClick={()=> handleDeleteListing(listing._id)}>
+                Delete
+              </button>
+              </div>
+            )}
           </div>
         ))}
 
