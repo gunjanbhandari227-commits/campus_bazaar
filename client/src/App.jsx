@@ -1,120 +1,124 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import {useEffect, useState} from 'react'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+function App(){
+  const [mode , setMode]= useState('login')
+  const [name, setName]= useState('')
+  const [email,setEmail]= useState('')
+  const [password, setPassword]= useState('')
+  const [error, setError]= useState('')
+  const [user, setUser] = useState(null)
+
+  const handleSubmit= async(e)=>{
+    e.preventDefault()
+    setError('')
+
+    const url= mode ==='login'
+             ? 'http://localhost:5001/auth/login'
+             : 'http://localhost:5001/auth/signup'
+    const body= mode=== 'login'
+            ? {email, password}
+            : {name, email, password}
+    try{
+      const response = await fetch(url,{
+        method: 'POST',
+        headers: {'Content-Type' : 'application/json'},
+        credentials: 'include' ,
+        body : JSON.stringify(body),
+      })
+
+      const data= await response.json()
+
+      if(!response.ok){
+        setError(data.message)
+        return
+      }
+      setUser(data.user)
+      setPassword('')
+    }catch(err){
+      setError('could not connect to backend')
+    }
+
+  }
+  useEffect(()=>{
+    const checkLogin = async()=>{
+      try{
+        const response= await fetch('http://localhost:5001/auth/me',{
+          credentials: 'include'
+        })
+
+        if(!response.ok){
+          return
+        }
+        const data= await response.json()
+        setUser(data.user)
+
+      }catch(err){
+        console.log('Not logged in')
+      }
+    }
+    checkLogin()
+  },[])
+
+  const handleLogout= async()=>{
+    await fetch('http://localhost:5001/auth/logout',{
+      method: 'POST',
+      credentials: 'include',
+    })
+
+    setUser(null)
+    setMode('login')
+  }
+
+  if(user){
+    return (
+      <div>
+        <h1>CampusBazaar - A student marketplace</h1>
+        <h2>Welcome, {user.name} </h2>
+        <p> Buy and sell used books, cycles, calculators, hoste items, and electronics.</p>
+        <button onClick={handleLogout}>Logout</button>
+      </div>
+    )
+
+  }
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      <h1> CampusBazaar </h1>
+      <form onSubmit={handleSubmit}>
+        {mode=== 'signup' && (
+            <input
+            type="text"
+            placeholder= "Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            />
+        )}
 
-      <div className="ticks"></div>
+          <input
+          type= "email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          />
+          
+          <input
+          type= "password"
+          placeholder= "Password"
+          value= {password}
+          onChange={(e)=> setPassword(e.target.value)}
+          />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          {error && <p> {error} </p>}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+          <button type= "submit">
+          {mode === 'login' ? 'Login' : 'Sign up'}
+          </button>
+      </form>
+
+       <button onClick={()=> setMode(mode=== 'login' ? 'signup' : 'login')}>
+        {mode==='login' ? 'New user? Sign up' : 'Already have account? Login'}
+       </button>
     </>
   )
 }
