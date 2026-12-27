@@ -58,11 +58,20 @@ router.get('/', async (req, res) => {
       filter.price = { $lte: Number(req.query.maxPrice) }
     }
 
+    const page = Number(req.query.page)|| 1
+    const limit=6
+    const skip = (page-1)*limit
+
+    const total= await Listing.countDocuments(filter)
+    const totalPages= Math.ceil(total/limit)
+
     const listings = await Listing.find(filter)
       .populate('seller', 'name')
       .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
 
-    res.json({ listings })
+    res.json({ listings ,page,totalPages})
   } catch (err) {
     console.error('Get listings error:', err.message)
     res.status(500).json({ message: 'Could not get listings' })
@@ -104,7 +113,7 @@ router.patch('/:id/status', requireAuth, async(req,res)=>{
         res.json({listing})
 
     }catch(err){
-        console.error('Update status error: ', er.message)
+        console.error('Update status error: ', err.message)
         res.status(500).json({message: 'Could not update status'})
 
     }

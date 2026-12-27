@@ -25,6 +25,9 @@ function App() {
 
   const [imageFile, setImageFile]= useState(null)
 
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages]= useState(1)
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -65,12 +68,14 @@ function App() {
   const loadListings = async () => {
     try {
       const params= new URLSearchParams()
+      params.append('page', page)
       if(search) params.append('search', search)
       if(filterCategory) params.append('category', filterCategory)
       if(maxPrice) params.append('maxPrice', maxPrice)
       const response = await fetch(`http://localhost:5001/listings?${params.toString()}`)
       const data = await response.json()
       setListings(data.listings)
+      setTotalPages(data.totalPages)
     } catch (err) {
       console.log('Could not load listings')
     }
@@ -111,9 +116,12 @@ function App() {
     }
 
     checkLogin()
-    loadListings()
     loadWishlist()
   }, [])
+
+  useEffect(()=>{
+    loadListings()
+  },[page])
 
   const handleLogout = async () => {
     await fetch('http://localhost:5001/auth/logout', {
@@ -339,7 +347,7 @@ function App() {
         onChange={(e)=> setMaxPrice(e.target.value)}
         />
 
-        <button onClick={loadListings}>Search</button>
+        <button onClick={()=> {setPage(1); loadListings()}}>Search</button>
 
         <h2>Listings</h2>
         {listings.map((listing) => (
@@ -377,6 +385,23 @@ function App() {
             )}
           </div>
         ))}
+        <div>
+          <button 
+           onClick={()=> setPage(page-1)}
+           disabled={page===1}
+           >
+            Previous
+          </button>
+
+          <span> Page {page} of {totalPages} </span>
+
+          <button
+           onClick={()=> setPage(page+1)}
+           disabled={page===totalPages}
+           >
+            Next
+           </button>
+        </div>
         <h2>My Wishlist</h2>
         {wishlist.length === 0 && <p> Your wishlist is empty </p>}
         {wishlist.map((listing)=>(
