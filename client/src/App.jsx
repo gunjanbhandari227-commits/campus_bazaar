@@ -28,6 +28,8 @@ function App() {
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages]= useState(1)
 
+  const [sellerRatings, setSellerRatings]= useState({})
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -75,6 +77,7 @@ function App() {
       const response = await fetch(`http://localhost:5001/listings?${params.toString()}`)
       const data = await response.json()
       setListings(data.listings)
+      loadSellerRatings(data.listings)
       setTotalPages(data.totalPages)
     } catch (err) {
       console.log('Could not load listings')
@@ -94,6 +97,24 @@ function App() {
       console.log('Could not load wishlist')
     }
     
+  }
+
+  const loadSellerRatings= async(listingsData)=>{
+    const ratings={}
+    for(const listing of listingsData){
+      const sellerId= listing.seller._id
+
+      if(!ratings[sellerId]){
+        try{
+          const response = await fetch(`http://localhost:5001/ratings/${sellerId}`)
+          const data = await response.json()
+          ratings[sellerId]= data
+        }catch(err){
+          ratings[sellerId]= {average: 0, count:0}
+        }
+      }
+    }
+    setSellerRatings(ratings)
   }
 
 
@@ -130,6 +151,7 @@ function App() {
     })
 
     setUser(null)
+    setWishlist([])
     setMode('login')
   }
 
@@ -168,7 +190,6 @@ function App() {
       setCategory('')
       setCondition('')
       setAgeInYears('')
-      setWishlist([])
       setImageFile(null)
 
       loadListings()
@@ -250,6 +271,28 @@ function App() {
       loadWishlist()
     }catch(err){
       alert('Could not remove from wishlist')
+    }
+  }
+
+  const handleRateSeller= async(sellerId, stars)=>{
+    try{
+      const response = await fetch(`http://localhost:5001/ratings/${sellerId}`,{
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'include',
+        body: JSON.stringify({stars}),
+      })
+
+      const data= await response.json()
+
+      if(!response.ok){
+        alert(data.message)
+        return
+      }
+      alert('Rating saved')
+      loadListings()
+    }catch(err){
+      alert('Could not save rating')
     }
   }
 
@@ -360,12 +403,29 @@ function App() {
             <p>Price: Rs {listing.price}</p>
             <p>Category: {listing.category}</p>
             <p>Condition: {listing.condition}</p>
-            <p>Seller: {listing.seller.name}</p>
+            <p>
+              Seller: {listing.seller.name}
+              {sellerRatings[listing.seller._id] &&
+               sellerRatings[listing.seller._id].count>0
+               ? `(${(sellerRatings[listing.seller._id].average||0).toFixed(1)} star, ${sellerRatings[listing.seller._id].count}ratings)`
+               : '(no ratings yet)'}
+            </p>
             <p>Status: {listing.status}</p>
             {listing.seller._id!== user.id &&(
               <button onClick={()=> handleSaveToWishlist(listing._id)}>
                 Save to wishlist
               </button>
+            )}
+            {listing.seller._id !== user.id && (
+              <div>
+                <span> Rate seller: </span>
+                {[1,2,3,4,5].map((star) => (
+                  <button key={star} onClick={()=> handleRateSeller(listing.seller._id,star)}
+                  >
+                    {star}
+                  </button>
+                ))}
+              </div>
             )}
             {listing.seller._id === user.id && (
               <div> 
