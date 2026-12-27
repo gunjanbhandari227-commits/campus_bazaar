@@ -5,6 +5,8 @@ const cors= require('cors')
 const cookieParser = require('cookie-parser')
 const authRoutes= require('./routes/auth')
 const listingRoutes = require('./routes/listings')
+const wishlistRoutes = require('./routes/wishlist')
+
 
 const app= express()
 app.use(express.json())
@@ -21,6 +23,7 @@ mongoose.connect(process.env.MONGODB_URI).then(()=>{
 
 app.use('/auth', authRoutes)
 app.use('/listings' , listingRoutes)
+app.use('/wishlist', wishlistRoutes)
 
 app.get('/',(req,res)=>{
     res.json({message:'Backend is running'})

@@ -4,14 +4,35 @@ const  {requireAuth} = require('../middleware/auth')
 
 const router = express.Router()
 
-router.post('/', requireAuth , async(req,res) => {
+const multer= require('multer')
+const cloudinary= require('../cloudinary')
+
+const upload = multer({storage: multer.memoryStorage()})
+
+router.post('/', requireAuth , upload.single('image'),async(req,res) => {
     try{
         const { title, description, price, category, condition, ageInYears, image } = req.body
         if(!title || !description || price=== undefined || !category || !condition ){
             return res.status(400).json({message: 'All fields are required'})
         }
+
+        let imageUrl=''
+
+        if(req.file){
+            const result = await new Promise((resolve,reject)=>{
+                const stream = cloudinary.uploader.upload_stream(
+                    {folder: 'campus-bazaar'},
+                    (error, result)=>{
+                        if(error) reject(error)
+                        else resolve(result)
+                    }
+                )
+                stream.end(req.file.buffer)
+            })
+            imageUrl= result.secure_url
+        }
         const listing = await Listing.create({
-            title,description,price,category,condition,ageInYears,image,seller: req.user._id,
+            title,description,price,category,condition,ageInYears,image:imageUrl,seller: req.user._id,
         })
         res.status(201).json({listing})
 

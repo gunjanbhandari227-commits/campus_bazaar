@@ -21,6 +21,10 @@ function App() {
   const [filterCategory , setFilterCategory]= useState('')
   const [maxPrice, setMaxPrice]= useState('')
 
+  const [wishlist, setWishlist]= useState([])
+
+  const [imageFile, setImageFile]= useState(null)
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -51,6 +55,7 @@ function App() {
       }
 
       setUser(data.user)
+      loadWishlist()
       setPassword('')
     } catch (err) {
       setError('Could not connect to backend')
@@ -70,6 +75,22 @@ function App() {
       console.log('Could not load listings')
     }
   }
+  const loadWishlist= async ()=>{
+    try{
+      const response= await fetch('http://localhost:5001/wishlist',{
+        credentials: 'include',
+      })
+      if(!response.ok){
+        return
+      }
+      const data = await response.json()
+      setWishlist(data.wishlist)
+    }catch(err){
+      console.log('Could not load wishlist')
+    }
+    
+  }
+
 
   useEffect(() => {
     const checkLogin = async () => {
@@ -91,6 +112,7 @@ function App() {
 
     checkLogin()
     loadListings()
+    loadWishlist()
   }, [])
 
   const handleLogout = async () => {
@@ -106,19 +128,23 @@ function App() {
   const handleCreateListing = async (e) => {
     e.preventDefault()
 
+    const formData= new FormData()
+    formData.append('title', title)
+    formData.append('description', description)
+    formData.append('price', price)
+    formData.append('category', category)
+    formData.append('condition', condition)
+    formData.append('ageInYears', ageInYears)
+
+    if(imageFile){
+      formData.append('image', imageFile)
+    }
+
     try {
       const response = await fetch('http://localhost:5001/listings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({
-          title,
-          description,
-          price: Number(price),
-          category,
-          condition,
-          ageInYears: Number(ageInYears) || 0,
-        }),
+        body: formData,
       })
 
       const data = await response.json()
@@ -134,6 +160,8 @@ function App() {
       setCategory('')
       setCondition('')
       setAgeInYears('')
+      setWishlist([])
+      setImageFile(null)
 
       loadListings()
     } catch (err) {
@@ -179,6 +207,41 @@ function App() {
       loadListings()
     }catch(err){
       alert('Could not update status')
+    }
+  }
+
+  const handleSaveToWishlist= async(id)=>{
+    try{
+      const response = await fetch (`http://localhost:5001/wishlist/${id}`,{
+        method: 'POST',
+        credentials: 'include'
+      })
+      const data= await response.json()
+
+      if(!response.ok){
+        alert(data.message)
+        return
+      }
+      loadWishlist()
+
+    }catch(err){
+      alert('Could not save to wishlist')
+    }
+  }
+
+  const handleRemoveFromWishlist= async(id)=>{
+    try{
+      const response= await fetch(`http://localhost:5001/wishlist/${id}`,{
+        method: 'DELETE',
+        credentials: 'include',
+      })
+      const data= await response.json()
+      if(!response.ok){
+        alert(data.message)
+      }
+      loadWishlist()
+    }catch(err){
+      alert('Could not remove from wishlist')
     }
   }
 
@@ -233,6 +296,11 @@ function App() {
             onChange={(e) => setCondition(e.target.value)}
           />
           <input
+           type="file"
+           accept="image/*"
+           onChange={(e)=> setImageFile(e.target.files[0])}
+          />
+          <input
             type="number"
             placeholder="Age in years"
             value={ageInYears}
@@ -277,12 +345,20 @@ function App() {
         {listings.map((listing) => (
           <div key={listing._id} className="listing-card">
             <h3>{listing.title}</h3>
+            {listing.image && (
+              <img src={listing.image} alt={listing.title} width="200"/>
+            )}
             <p>{listing.description}</p>
             <p>Price: Rs {listing.price}</p>
             <p>Category: {listing.category}</p>
             <p>Condition: {listing.condition}</p>
             <p>Seller: {listing.seller.name}</p>
             <p>Status: {listing.status}</p>
+            {listing.seller._id!== user.id &&(
+              <button onClick={()=> handleSaveToWishlist(listing._id)}>
+                Save to wishlist
+              </button>
+            )}
             {listing.seller._id === user.id && (
               <div> 
               <button onClick={()=> handleStatusChange(listing._id,'available')}>
@@ -299,6 +375,23 @@ function App() {
               </button>
               </div>
             )}
+          </div>
+        ))}
+        <h2>My Wishlist</h2>
+        {wishlist.length === 0 && <p> Your wishlist is empty </p>}
+        {wishlist.map((listing)=>(
+          <div key={listing._id} className= 'listing-card'>
+            <h3> {listing.title}</h3>
+            {listing.image && (
+              <img src={listing.image} alt={listing.title} width="200"/>
+            )}
+            <p>Price: Rs {listing.price}</p>
+            <p>Category: {listing.category}</p>
+            <p>Seller: {listing.seller.name}</p>
+            <p>Status:{listing.status}</p>
+            <button onClick={()=> handleRemoveFromWishlist(listing._id)}>
+              Remove
+            </button>
           </div>
         ))}
 
