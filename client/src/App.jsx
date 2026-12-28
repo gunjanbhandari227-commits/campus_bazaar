@@ -30,6 +30,10 @@ function App() {
 
   const [sellerRatings, setSellerRatings]= useState({})
 
+  const [chatListing , setChatListing]= useState(null)
+  const [chatMessages, setChatMessages]=useState([])
+  const [chatText, setChatText]= useState('')
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -216,6 +220,34 @@ function App() {
       alert('Could not delete listing')
     }
   }
+  const handleSendMessage = async (e)=>{
+    e.preventDefault()
+    if(!chatText.trim()) return
+
+    try{
+      const response = await fetch(
+        `http://localhost:5001/chat/${chatListing._id}`,
+        {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          credentials: 'include',
+          body: JSON.stringify({
+            text: chatText,
+            receiverId: chatListing.seller._id,
+          }),
+        }
+      )
+      const data = await response.json()
+      if(!response.ok){
+        alert(data.message)
+        return
+      }
+      setChatText('')
+      openChat(chatListing)
+    }catch(err){
+      alert('Could not send message')
+    }
+  }
 
   const handleStatusChange = async (id,status)=>{
     try{
@@ -293,6 +325,19 @@ function App() {
       loadListings()
     }catch(err){
       alert('Could not save rating')
+    }
+  }
+
+  const openChat = async (listing)=>{
+    setChatListing(listing)
+    try{
+      const response = await fetch(`http://localhost:5001/chat/${listing._id}/${listing.seller._id}`,{
+        credentials: 'include'}
+      )
+      const data = await response.json()
+      setChatMessages(data.messages)
+    }catch(err){
+      alert('Could not load chat')
     }
   }
 
@@ -417,6 +462,9 @@ function App() {
               </button>
             )}
             {listing.seller._id !== user.id && (
+              <button onClick={()=> openChat(listing)}>Chat</button>
+            )}
+            {listing.seller._id !== user.id && (
               <div>
                 <span> Rate seller: </span>
                 {[1,2,3,4,5].map((star) => (
@@ -479,6 +527,31 @@ function App() {
             </button>
           </div>
         ))}
+
+        {chatListing && (
+          <div className="listing-card">
+            <h2> Chat about {chatListing.title}</h2>
+
+            {chatMessages.length === 0 && <p>No messages yet. Say hello! </p>}
+
+            {chatMessages.map((message)=>(
+              <p key= {message._id}>
+                <strong>{message.sender.name}:</strong>
+                {message.text}
+              </p>
+            ))}
+            <form onSubmit={handleSendMessage}>
+              <input
+              type="text"
+              placeholder="Type a message"
+              value={chatText}
+              onChange={(e)=> setChatText(e.target.value)}
+              />
+              <button type="submit"> Send </button>
+            </form>
+            <button onClick={()=> setChatListing(null)}> Close chat </button>
+          </div>
+        )}
 
         <button onClick={handleLogout}>Logout</button>
       </div>

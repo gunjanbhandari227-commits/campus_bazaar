@@ -7,6 +7,7 @@ const authRoutes= require('./routes/auth')
 const listingRoutes = require('./routes/listings')
 const wishlistRoutes = require('./routes/wishlist')
 const ratingRoutes = require('./routes/ratings')
+const chatRoutes = require('./routes/chat')
 
 const app= express()
 app.use(express.json())
@@ -25,6 +26,7 @@ app.use('/auth', authRoutes)
 app.use('/listings' , listingRoutes)
 app.use('/wishlist', wishlistRoutes)
 app.use('/ratings', ratingRoutes)
+app.use('/chat', chatRoutes)
 
 app.get('/',(req,res)=>{
     res.json({message:'Backend is running'})
